@@ -8,7 +8,9 @@
    - CLI를 쓰려면: `supabase login` → `supabase link --project-ref wemuwftyouaamurdoxve` → `supabase db push`. 이 PC에는 아직 Supabase CLI가 설치되어 있지 않아요.
 
 ## 2. 로그인 계정 만들기
-1. **Authentication → Users → Add user → Create new user**에서 내 이메일과 비밀번호를 만들어요. Auto Confirm 옵션을 켜 두세요.
+1. **Authentication → Users → Add user → Create new user**에서 Email에 `아이디@example.com` (예: `gi4859@example.com`)을, Password에 비밀번호를 넣어요. **Auto Confirm User**를 켜 두세요.
+   - 로그인 화면에서는 아이디(`gi4859`)만 입력하면 `@example.com`이 자동으로 붙어요. 다른 도메인을 쓰려면 `index.html`의 `LOGIN_DOMAIN`을 바꾸세요.
+   - 페이지가 공개되어 있으니 비밀번호는 10자 이상으로 정하세요.
 2. **Authentication → Sign In / Providers**에서 **Allow new users to sign up**을 꺼요.
    보관함 페이지는 사이트에 공개되므로, 다른 사람이 가입하지 못하게 막아 두는 거예요.
    가입하더라도 RLS 정책 때문에 각자 자기 코드만 볼 수 있어요.
