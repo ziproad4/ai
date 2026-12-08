@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>큐샵 코드 보관함</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="코드 보관함">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -106,7 +112,7 @@ body.out .rail,body.out .list{display:none}body.out .wrap{display:block}
 <div class="app">
  <header>
   <h1><i>[ ]</i>큐샵 코드 보관함</h1>
-  <div class="hr"><span id="status">연결 중…</span><button class="lo" id="logout" hidden>로그아웃</button><button class="pri" id="new" hidden>+ 새 코드</button></div>
+  <div class="hr"><button id="install" hidden title="바탕화면에 앱으로 설치"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>앱 설치</button><span id="status">연결 중…</span><button class="lo" id="logout" hidden>로그아웃</button><button class="pri" id="new" hidden>+ 새 코드</button></div>
  </header>
  <div class="wrap">
   <nav class="rail" id="rail"></nav>
@@ -290,6 +296,14 @@ $('#q').oninput=ev=>{q=ev.target.value;render()};
 $('#new').onclick=newCode;
 $('#logout').onclick=async()=>{await sb.auth.signOut()};
 document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key==='s'&&editing){ev.preventDefault();$('#f').requestSubmit()}if(ev.key==='Escape'&&$('#layer').style.display==='grid'){$('#dn').click()}});
+
+/* desktop install: only on the hosted https page, not inside the Qshop code block */
+let deferred=null;
+const inFrame=window.self!==window.top;
+if(!inFrame&&location.protocol==='https:'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();deferred=ev;$('#install').hidden=inFrame});
+window.addEventListener('appinstalled',()=>{deferred=null;$('#install').hidden=true;toast('바탕화면에 설치했어요')});
+$('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();const c=await deferred.userChoice;if(c.outcome==='accepted')$('#install').hidden=true;deferred=null};
 
 try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){sb=null}
 if(sb){
