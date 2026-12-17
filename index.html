@@ -70,6 +70,14 @@ pre{margin:0;background:var(--cbg);color:#e7e7e4;padding:14px 16px;overflow:auto
 .chk svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--ok);stroke-width:2}
 .chk.bad{border-color:var(--bad);background:var(--badbg)}.chk.bad svg{stroke:var(--bad)}
 .chk div{margin:4px 0 0 28px}
+.pv{margin-bottom:16px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pvb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);background:var(--soft);font-size:14px}
+.pvb b{margin-right:auto}.pvb button{min-height:32px;padding:0 12px;font-size:13px}
+.pvb .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pv iframe{display:block;width:100%;height:340px;border:0}.pv.tall iframe{height:500px}
+.pv.dk .pvf{background:#131c2b}.pv.lt .pvf{background:#fff}
+.pv p{margin:0;padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+form .pv{margin:0}
 form{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px 14px;align-items:center;max-width:980px}
 form>label{font-weight:700;font-size:14px}
 form .sm{max-width:300px}
@@ -163,6 +171,47 @@ function chkBox(code,where){
  return `<div class="chk${bad?' bad':''}"><b>${bad?IC_BAD:IC_OK}큐샵 저장 검사 · ${bad?'경고':'통과'}</b>${err.map(e=>`<div>${esc(e)}</div>`).join('')}${warn.map(w=>`<div>${esc(w)}</div>`).join('')}</div>`;
 }
 
+/* live preview: runs in a sandboxed frame without same-origin, so a snippet cannot reach the login session */
+let pvBg='dk';
+const svgUrl=(w,h,body)=>'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)));
+function sampleImg(kind){
+ if(kind==='line')return svgUrl(600,420,'<path d="M40 60H220Q300 60 300 140V200Q300 260 380 270L560 360M300 200Q290 270 200 290L60 380" fill="none" stroke="#f00" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>');
+ if(kind==='map')return svgUrl(640,1001,'<rect width="640" height="1001" fill="#dfe8da"/><path d="M0 330Q260 270 640 420M180 0Q240 420 120 1001M470 0Q420 500 560 1001M0 720L640 640" stroke="#fff" stroke-width="26" fill="none"/><path d="M0 560Q300 480 640 590" stroke="#a9cfe6" stroke-width="44" fill="none"/><path d="M152 236C120 196 112 180 112 164A40 40 0 0 1 192 164C192 180 184 196 152 236Z" fill="#e23b3b"/><circle cx="152" cy="164" r="15" fill="#fff"/>');
+ let w='';
+ [60,160,250].forEach((x,k)=>{const y=[110,60,140][k];w+=`<rect x="${x}" y="${y}" width="80" height="${300-y}" fill="${['#33476b','#40588a','#2c3d5e'][k]}"/>`;for(let r=0;r*22+y<255;r++)for(let c=0;c<4;c++)if((r*5+c*3+k)%4)w+=`<rect x="${x+10+c*16}" y="${y+14+r*22}" width="9" height="11" fill="#f3d48a"/>`});
+ return svgUrl(400,300,'<rect width="400" height="300" rx="26" fill="#1d2a45"/><circle cx="345" cy="55" r="18" fill="#f6ebcb"/>'+w+'<rect y="262" width="400" height="38" rx="19" fill="#141d31"/>');
+}
+function previewDoc(code,where){
+ if(/^\s*<!doctype html>/i.test(code))return {doc:code,note:'코드 블록에 들어간 모습이에요. 큐샵에서는 블록 크기에 맞춰 보입니다.'};
+ const ids=[];
+ code.split('\n').forEach(l=>{if(/\b(IDS|TARGET|[A-Z_]*ID)\s*=/.test(l))l.replace(/['"]#([^'"\s#]+)/g,(a,b)=>{if(!ids.includes(b))ids.push(b);return a})});
+ const kind=/createTreeWalker/.test(code)?'text':/data-q-laser|data-q-route/.test(code)?'line':/IMG_W/.test(code)?'map':'photo';
+ const img=kind==='text'?'':sampleImg(kind),W={text:300,line:400,map:290,photo:ids.length>2?150:ids.length>1?280:360}[kind];
+ const one=id=>kind==='text'?`<div class="t" id="${esc(id)}">샘플 제목 글자</div>`:`<div class="i" id="${esc(id)}"><img src="${img}" alt="샘플"></div>`;
+ const body=ids.length?`<div class="c">${ids.map(one).join('')}</div>`
+  :`<main id="main"><section class="h"><img src="${sampleImg('photo')}" alt="샘플"><h1>샘플 페이지</h1><p>이 글자와 이미지는 미리보기용입니다.</p></section><section class="h"><h1>두 번째 구역</h1><p>스크롤해서 보세요.</p></section></main>`;
+ const css=`html,body{margin:0;background:transparent;color:${pvBg==='dk'?'#fff':'#222'};font-family:"Malgun Gothic",sans-serif}.c{min-height:100vh;box-sizing:border-box;padding:20px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:center}.i{width:${W}px;max-width:100%;position:relative}.i img{display:block;width:100%;height:auto}.t{font-size:32px;font-weight:700;padding-bottom:60px}.h{min-height:100vh;display:grid;place-content:center;justify-items:center;text-align:center}.h img{width:240px}.h p{margin:0}`;
+ const head='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style>';
+ const top=where==='헤더';
+ return {tall:kind==='map',doc:head+(top?code:'')+'</head><body>'+body+(top?'':code)+'</body></html>',
+  note:ids.length?'샘플 '+{text:'글자',line:'노선',map:'지도',photo:'이미지'}[kind]+'에 적용한 모습이에요. 실제 사이트에서는 적어 둔 ID의 블록에 적용됩니다.':'ID가 없는 코드라 샘플 페이지에서 실행한 모습이에요. 실제 페이지와 다를 수 있습니다.'};
+}
+function mountPreview(box,get){
+ box.innerHTML='<div class="pvb"><b>미리보기</b><button type="button" data-b="dk">어두운 배경</button><button type="button" data-b="lt">밝은 배경</button><button type="button" data-b="">다시 재생</button></div><div class="pvf"></div><p></p>';
+ const run=()=>{
+  const {code,slot:where}=get(),hold=box.querySelector('.pvf');hold.innerHTML='';
+  box.hidden=!code.trim();
+  if(box.hidden)return;
+  const r=previewDoc(code,where),f=document.createElement('iframe');
+  box.className='pv '+pvBg+(r.tall?' tall':'');
+  box.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===pvBg));
+  box.querySelector('p').textContent=r.note;
+  f.setAttribute('sandbox','allow-scripts');f.title='코드 미리보기';f.srcdoc=r.doc;hold.appendChild(f);
+ };
+ box.querySelectorAll('[data-b]').forEach(b=>{b.onclick=()=>{if(b.dataset.b)pvBg=b.dataset.b;run()}});
+ run();return run;
+}
+
 /* light syntax colouring, multi-line tokens split per line */
 const TK=/(\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/[^\n]*)|(`[^`]*`|"[^"\n]*"|'[^'\n]*')|(\b\d+\.?\d*\b)|(\b(?:const|let|var|function|return|if|else|for|while|new|class|async|await|try|catch|of|in|true|false|null|this|document|window)\b)/g;
 function hl(code){
@@ -225,11 +274,21 @@ function renderPane(){
  if(loaded&&!items.length){p.innerHTML=`<div class="empty"><div><svg viewBox="0 0 110 80"><path d="M14 30L26 6h58l12 24v44H14z"/><path d="M14 30h82M44 46h22"/></svg><p>보관함이 비어 있습니다</p><button class="pri" id="new2">+ 새 코드</button></div></div>`;$('#new2').onclick=newCode;return}
  const it=items.find(x=>x.id===sel);
  if(!it){p.innerHTML=`<div class="none">왼쪽 목록에서 코드를 고르세요.</div>`;return}
+ const key=it.id+it.updated_at;
+ if($('#vt')&&p.dataset.k===key)return;
+ p.dataset.k=key;
  p.innerHTML=`<button class="back" id="back">← 목록</button>
   <div class="top"><div><h2 id="vt"></h2><div class="tags"><span class="tag">${esc(it.slot)}</span><span class="tag">${esc(it.topic)}</span>${it.verified?'<span class="tag v">적용 확인</span>':''}<span>${day(it.updated_at)}</span></div></div>
-  <div class="acts"><button class="pri" id="copy">코드 복사</button><button id="edit">수정</button><button id="dup">복제</button><button id="del">삭제</button></div></div>
+  <div class="acts"><button class="pri" id="copy">코드 복사</button><button id="pvbtn" aria-expanded="false" aria-controls="pv">미리보기</button><button id="edit">수정</button><button id="dup">복제</button><button id="del">삭제</button></div></div>
   ${it.note?'<div class="memo"><span>메모</span><p id="vn"></p></div>':''}
+  <div id="pv" hidden></div>
   <pre><code>${hl(it.code)}</code></pre>${chkBox(it.code,it.slot)}`;
+ const showPv=on=>{
+  const b=$('#pvbtn'),v=$('#pv');
+  b.textContent=on?'미리보기 닫기':'미리보기';b.setAttribute('aria-expanded',on);
+  if(on)mountPreview(v,()=>it);else{v.innerHTML='';v.hidden=true}
+ };
+ $('#pvbtn').onclick=()=>showPv($('#pv').hidden);
  $('#vt').textContent=it.title;if(it.note)$('#vn').textContent=it.note;
  $('#copy').onclick=async()=>{toast(await copyText(it.code)?`복사했어요. 큐샵 ${it.slot} 칸에 붙여 넣으세요.`:'복사가 막혔어요. 코드를 직접 선택해 복사하세요.')};
  $('#edit').onclick=()=>{editing={...it};render()};
@@ -248,11 +307,14 @@ function renderForm(){
    <label for="fn">메모</label><textarea id="fn" rows="3" placeholder="어디에 넣는지, 바꿀 값, 주의할 점"></textarea>
    <label for="fc" style="align-self:start;padding-top:8px">코드</label><textarea id="fc" class="code" spellcheck="false" wrap="off"></textarea>
    <div class="full" id="live"></div>
+   <div class="full"><div id="pv"></div></div>
    <div class="fbar"><button type="button" id="cancel">취소</button><button class="pri" type="submit" id="save">저장</button></div>
   </form>`;
  $('#ft').value=e.title||'';$('#fp').value=e.topic||'';$('#fn').value=e.note||'';$('#fc').value=e.code||'';
  const live=()=>{$('#live').innerHTML=chkBox($('#fc').value,$('#fs').value)};live();
- $('#fc').oninput=live;$('#fs').onchange=live;
+ const play=mountPreview($('#pv'),()=>({code:$('#fc').value,slot:$('#fs').value}));
+ $('#fc').oninput=live;$('#fs').onchange=()=>{live();play()};
+ $('#fc').onchange=play;
  $('#fc').onkeydown=ev=>{if(ev.key==='Tab'&&!ev.shiftKey){ev.preventDefault();ev.target.setRangeText('  ',ev.target.selectionStart,ev.target.selectionEnd,'end');live()}};
  const leave=()=>{editing=null;if(!sel)document.body.classList.remove('open');render()};
  $('#cancel').onclick=leave;$('#back').onclick=()=>{editing=null;document.body.classList.remove('open');render()};
