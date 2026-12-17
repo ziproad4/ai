@@ -1,0 +1,46 @@
+# Supabase 무료 프로젝트는 7일 동안 접속이 없으면 일시 정지됩니다.
+# 이 작업이 이틀마다 데이터베이스를 한 번 불러서 정지되지 않게 합니다.
+# GitHub는 공개 저장소에 60일 동안 커밋이 없으면 예약 작업을 끄므로,
+# 매달 1일 무렵에는 keepalive.txt 날짜를 갱신해 커밋합니다.
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: "17 3 */2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase database
+        env:
+          SB_URL: https://wemuwftyouaamurdoxve.supabase.co
+          SB_KEY: sb_publishable_62Ogy1q8NvJAu_SMrvRqfA_iMfnd3wy
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o out.txt -w "%{http_code}" -X POST "$SB_URL/rest/v1/rpc/keepalive" \
+              -H "apikey: $SB_KEY" -H "Content-Type: application/json" -d "{}")
+            echo "try $i: HTTP $code $(cat out.txt)"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::error::Supabase did not answer. The project may already be paused: restore it in the dashboard."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - name: Monthly heartbeat commit
+        run: |
+          day=$(date -u +%d)
+          if [ "$day" -le 2 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            date -u +"%Y-%m-%dT%H:%M:%SZ" > keepalive.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add keepalive.txt
+            git commit -m "keepalive: $(date -u +%Y-%m-%d)" || exit 0
+            git push
+          fi
