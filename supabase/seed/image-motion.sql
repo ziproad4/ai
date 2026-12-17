@@ -392,13 +392,13 @@ Footer 칸, 다른 코드 아래에 붙여 넣습니다. 맨 위 IDS 또는 TARG
   var RADIUS = -1;             /* 모서리 둥글기 px · -1이면 이미지 모서리를 그대로 따름 */
   var DELAY  = 0.3;            /* 인트로가 끝난 뒤 시작까지 초 */
 
-  var g = 'rgba(' + GOLD + ',';
+  var soft = 'rgba(' + GOLD + ',.6)', base = 'rgba(' + GOLD + ',' + BASE + ')';
   var st = document.createElement('style');
-  st.textContent = '.q-run{position:absolute;pointer-events:none;z-index:6;overflow:hidden;box-sizing:border-box;padding:' + WIDTH + 'px;background:' + g + BASE + ');'
+  st.textContent = '.q-run{position:absolute;pointer-events:none;z-index:6;overflow:hidden;box-sizing:border-box;padding:' + WIDTH + 'px;background:' + base + ';'
     + '-webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);-webkit-mask-composite:xor;'
     + 'mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);mask-composite:exclude}'
     + '.q-run i{position:absolute;left:50%;top:50%;width:300%;height:0;padding-top:300%;transform:translate(-50%,-50%);'
-    + 'background:conic-gradient(rgba(0,0,0,0) 0 62%,' + g + '.6) 75%,' + CORE + ' 82%,' + g + '.6) 89%,rgba(0,0,0,0) 100%)}'
+    + 'background:conic-gradient(rgba(0,0,0,0) 0 62%,' + soft + ' 75%,' + CORE + ' 82%,' + soft + ' 89%,rgba(0,0,0,0) 100%)}'
     + '.q-run.go i{animation:qRun ' + SEC + 's linear infinite}'
     + '@keyframes qRun{to{transform:translate(-50%,-50%) rotate(360deg)}}';
   document.head.appendChild(st);
